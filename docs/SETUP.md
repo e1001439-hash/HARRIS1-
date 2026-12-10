@@ -59,6 +59,7 @@ Demo 的成功只證明本機流程；真實 LINE、AI、資料庫 TLS 與 Rende
 | `KNOWLEDGE_PATH` | 店務指南路徑，預設 `knowledge/salon.md`；儲存庫已附該檔與同資料夾的 `facts.json`，不是初啟動時新必填的人工輸入 |
 | `BOOKING_URL` | 預設為本人確認的 `https://harrishair.tw`；既有環境值會覆寫程式預設，發佈前需核對此非秘密欄位 |
 | `PUBLIC_SITE_URL` | 預設 `https://harrishair.tw/` |
+| `RELAY_SKIP_LOW_VALUE` | 預設關。未設定、空字串與 `false` 都不略過。只有明確設 `true` 時，relay／hybrid 才不轉交、也不自動回覆貼圖、純表情或標點空白、以及純道謝收尾。短確認與「好的謝謝」仍轉交。日誌僅 `skip_relay: sticker_only`／`emoji_only`／`thanks_only` |
 
 啟動會拒絕缺少上述四個必填欄位的設定。`test` 模式允許測試名單空白，此時店主仍可使用管理與配對功能，一般未知客人不進接待流程。`ai` 模式缺少金鑰或模型時不能啟動；`fixed` 模式不需要它們。這些檢查不代表憑證已經過外部 API 驗證。
 

@@ -22,6 +22,9 @@ const schema = z.object({
   // hybrid: fixed reply-token answers for matched simple questions, everything else relayed.
   QUICK_REPLY_PRICES: z.enum(['true', 'false']).default('false'), // Harris 11/27: 問價一律轉交
   RELAY_SKIP_STICKERS: z.enum(['true', 'false']).default('true'),
+  // Skip relay and auto-reply for stickers, emoji/punctuation-only, and pure thanks.
+  // Unset and empty stay off, so deploying this code alone does not change traffic.
+  RELAY_SKIP_LOW_VALUE: z.preprocess(v => v === undefined || v === '' ? 'false' : v, z.enum(['true', 'false'])),
   RELAY_URL: z.preprocess(v => v === '' ? undefined : v, httpsUrl.optional()),
   RELAY_SECRET_HEADER: z.string().regex(/^[A-Za-z0-9-]{1,64}$/).default('x-relay-secret'),
   RELAY_SECRET: z.preprocess(v => v === '' ? undefined : v, z.string().min(16).optional()),
@@ -54,5 +57,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     // hybrid never pushes owner notices (11/5–11/7 quota incident).
     ownerLineNotify: d.CUSTOMER_REPLY_MODE === 'hybrid' ? false : d.OWNER_LINE_NOTIFY === 'true',
     ownerNotifyEnabled: d.CUSTOMER_REPLY_MODE === 'hybrid' ? false : d.OWNER_NOTIFY_ENABLED === 'true',
-    quickReplyPrices: d.QUICK_REPLY_PRICES === 'true', relaySkipStickers: d.RELAY_SKIP_STICKERS === 'true', pollIdleMs: d.POLL_IDLE_MS };
+    quickReplyPrices: d.QUICK_REPLY_PRICES === 'true', relaySkipStickers: d.RELAY_SKIP_STICKERS === 'true',
+    relaySkipLowValue: d.RELAY_SKIP_LOW_VALUE === 'true', pollIdleMs: d.POLL_IDLE_MS };
 }

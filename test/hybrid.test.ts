@@ -51,7 +51,7 @@ test('hybrid config requires relay settings and forces owner notices off', () =>
   const env = { DATABASE_URL: 'x', LINE_CHANNEL_SECRET: 's', LINE_CHANNEL_ACCESS_TOKEN: 't', OWNER_LINE_USER_ID: owner, BOT_MODE: 'live', CUSTOMER_REPLY_MODE: 'hybrid' };
   assert.throws(() => loadConfig(env), /RELAY_URL|CONFIG/);
   const config = loadConfig({ ...env, RELAY_URL: 'https://relay.example/hook', RELAY_SECRET: 'x'.repeat(20), OWNER_LINE_NOTIFY: 'true', OWNER_NOTIFY_ENABLED: 'true' });
-  assert.equal(config.ownerLineNotify, false); assert.equal(config.ownerNotifyEnabled, false); assert.equal(config.quickReplyPrices, false); assert.equal(config.relaySkipStickers, true);
+  assert.equal(config.ownerLineNotify, false); assert.equal(config.ownerNotifyEnabled, false); assert.equal(config.quickReplyPrices, false); assert.equal(config.relaySkipStickers, true); assert.equal(config.relaySkipLowValue, false);
 });
 
 async function fixture(replyFail?: DeliveryError) {

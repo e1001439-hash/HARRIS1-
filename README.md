@@ -79,6 +79,12 @@ npm run demo:send -- "我想預約剪髮"
 
 請用實際通知中的客人／待辦代號。從 LINE 官方帳號後台手動回覆前，先使用 `/take`；程式不保證偵測後台手動發訊。`/confirm` 只記錄店主的確認，沒有查詢預約平台。回饋存在私人資料庫，經整理、去識別化與審閱後，才更新 [店務指南](knowledge/salon.md)。
 
+## 低價值訊息不轉交
+
+`RELAY_SKIP_LOW_VALUE` 預設關閉：未設定、空字串與 `false` 都維持原本轉交。只有設成 `true` 時，relay 與 hybrid 才會略過貼圖、純表情（含 LINE 表情）或標點空白、以及純道謝收尾。這些訊息不轉給預約專員，也不自動回覆；LINE webhook 仍回 200。日誌只寫 `skip_relay: sticker_only`、`skip_relay: emoji_only` 或 `skip_relay: thanks_only`，不含原文與 user ID。
+
+仍會轉交的有：好、好的、OK、可以、收到、嗯、對、沒問題，以及夾著這些字的道謝（例如好的謝謝、OK感謝）；圖片、影片、語音、檔案、位置；任何含數字或問號的訊息。道謝詞清單在 `LOW_VALUE_THANKS_WORDS`（`src/low-value.ts`）。
+
 ## 上線前準備
 
 先閱讀 [SETUP.md](docs/SETUP.md)，依授權順序核對費率、關閉自動部署、推送新本地 commit，再設定四個安全欄位、資料庫 TLS、Web Service 與 LINE webhook，之後由店主確認測試者。預設為 `BOT_MODE=test`、`RESPONSE_MODE=fixed`；固定回覆測試通過且店務知識經確認後，再設定 AI，最後才切換正式服務。

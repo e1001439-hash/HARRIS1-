@@ -10,6 +10,7 @@ import { NotificationWorker } from './notification-worker.js';
 import { isPairingCommand, type PairingService } from './pairing.js';
 import { forwardToRelay, type RelayExtra } from './clients/relay.js';
 import { decideQuickReply, type QuickReplies } from './quick-replies.js';
+import { lowValueReason } from './low-value.js';
 
 interface Options { store: Store; config: Config; line: LineClient; ai: AiClient; knowledge: string; facts?: SalonFacts; lane?: 'owner' | 'customer'; quickReplies?: QuickReplies; onNotificationIssue?: (issue: Record<string, unknown>) => void; pairing?: PairingService }
 async function within<T>(promise: Promise<T>, ms: number): Promise<T> {
@@ -53,6 +54,7 @@ export class Worker {
       outcome = { ...humanFallback(text, '上次處理中斷，請檢查是否已回覆，避免重複傳送'), reply: '', delivery: job.previouslySending ? 'unknown' : 'not_sent', skipTask: isOwner, preserveHandoff: handoff, privateSetup };
       await store.finishEvent(job, outcome, config.ownerId); return;
     }
+    if (!isOwner && (config.customerReplyMode === 'relay' || config.customerReplyMode === 'hybrid') && await this.skipLowValue(job)) return;
     if (!isOwner && config.customerReplyMode === 'relay') {
       // Never auto-reply to customers in relay mode; the drafting service will
       // push an owner-approved reply via POST /send. Failure => lease retry (max 3).
@@ -92,6 +94,16 @@ export class Worker {
       }
     } else if (!isOwner) { outcome.needsHuman = true; outcome.nextAction = '回覆憑證已過期或不存在，請本人回覆'; }
     await store.finishEvent(job, outcome, config.ownerId);
+  }
+  /** Flag on: sticker / emoji-only / pure thanks are not relayed and not auto-replied. Log the reason only. */
+  private async skipLowValue(job: EventJob): Promise<boolean> {
+    if (this.options.config.relaySkipLowValue !== true) return false;
+    const reason = lowValueReason(job.event);
+    if (!reason) return false;
+    console.log(`skip_relay: ${reason}`);
+    const quiet = { reply: '', summary: '低價值訊息，不轉交', service: null, requestedTime: null, bookingStatus: 'none' as const, needsHuman: false, nextAction: '低價值訊息，不轉交', delivery: 'not_sent' as const, preserveHandoff: true, skipTask: true };
+    await this.options.store.finishEvent(job, quiet, this.options.config.ownerId);
+    return true;
   }
   /** Simple questions: one free reply-token answer, no relay. Menu keywords / stickers: nothing. Rest: relay. */
   private async hybrid(job: EventJob, text: string): Promise<void> {
