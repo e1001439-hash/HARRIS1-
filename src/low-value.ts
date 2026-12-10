@@ -7,9 +7,9 @@ import type { LineEvent } from './types.js';
  * 晚安 is the standard form of the listed 晩安.
  */
 export const LOW_VALUE_THANKS_WORDS = [
-  '謝謝', '謝啦', '謝謝你', '謝謝您', '感謝', '感恩',
+  '謝謝', '謝啦', '謝謝你', '謝謝您', '謝謝啦', '感謝', '感恩',
   '3Q', '3q', 'thx', 'thanks', 'thank you',
-  '辛苦了', '掀掀', '拜拜', 'bye', '晩安', '晚安',
+  '辛苦了', '掰掰', '掰', '拜拜', 'bye', '881', '晩安', '晚安',
 ] as const;
 
 export type LowValueReason = 'sticker_only' | 'emoji_only' | 'thanks_only';

@@ -83,7 +83,7 @@ npm run demo:send -- "我想預約剪髮"
 
 `RELAY_SKIP_LOW_VALUE` 預設關閉：未設定、空字串與 `false` 都維持原本轉交。只有設成 `true` 時，relay 與 hybrid 才會略過貼圖、純表情（含 LINE 表情）或標點空白、以及純道謝收尾。這些訊息不轉給預約專員，也不自動回覆；LINE webhook 仍回 200。日誌只寫 `skip_relay: sticker_only`、`skip_relay: emoji_only` 或 `skip_relay: thanks_only`，不含原文與 user ID。
 
-仍會轉交的有：好、好的、OK、可以、收到、嗯、對、沒問題，以及夾著這些字的道謝（例如好的謝謝、OK感謝）；圖片、影片、語音、檔案、位置；任何含數字或問號的訊息。道謝詞清單在 `LOW_VALUE_THANKS_WORDS`（`src/low-value.ts`）。
+仍會轉交的有：好、好的、OK、可以、收到、嗯、對、沒問題，以及夾著這些字的道謝（例如好的謝謝、OK感謝）；圖片、影片、語音、檔案、位置；含問號的訊息，以及含數字但不是純 `881` 或 `3Q` 的訊息。道謝詞清單在 `LOW_VALUE_THANKS_WORDS`（`src/low-value.ts`）。
 
 ## 上線前準備
 

@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { loadConfig } from '../src/config.js';
 import { Store } from '../src/store.js';
@@ -34,6 +36,31 @@ test('each thanks word with punctuation or emoji is thanks_only, including combi
   for (const text of ['謝謝你辛苦了', '感謝感恩', 'thx thanks', '拜拜晩安', '晚安拜拜', '謝謝謝謝', 'bye bye', '3Q thx', '辛苦了，謝謝！', '感恩🙏謝謝', 'thank you thank you', '  thank   you  ', 'THX!!!', 'Thanks', 'BYE']) {
     assert.equal(reason(text), 'thanks_only', JSON.stringify(text));
   }
+});
+
+test('掰掰, 掰, 881 and 謝謝啦 are skipped by codepoint; U+6380 is absent from src', async () => {
+  assert.equal(reason('\u63b0\u63b0'), 'thanks_only');
+  assert.equal(reason('\u63b0'), 'thanks_only');
+  assert.equal(reason('\u63b0\u63b0～'), 'thanks_only');
+  assert.equal(reason('881'), 'thanks_only');
+  assert.equal(reason('881!'), 'thanks_only');
+  assert.equal(reason('謝謝啦'), 'thanks_only');
+  assert.equal(reason('謝謝啦！'), 'thanks_only');
+  assert.equal(reason('881?'), null);
+  assert.equal(reason('1881'), null);
+  assert.ok(LOW_VALUE_THANKS_WORDS.includes('\u63b0\u63b0'));
+  assert.ok(LOW_VALUE_THANKS_WORDS.includes('\u63b0'));
+  assert.equal(LOW_VALUE_THANKS_WORDS.some(word => word.includes('\u6380')), false);
+  const paths: string[] = [];
+  const walk = async (dir: string) => {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) await walk(path);
+      else paths.push(path);
+    }
+  };
+  await walk('src');
+  for (const path of paths) assert.equal((await readFile(path, 'utf8')).includes('\u6380'), false, path);
 });
 
 test('confirmations and thanks mixed with them still relay', () => {
@@ -98,18 +125,21 @@ test('flag off relays everything; flag on skips low-value only and never auto-re
     const before = received.length;
     await run(typed('sticker'));
     await run(msg('😊'));
-    await run(msg('謝謝啦')); // not a pure listed word — 啦 is extra, must relay
+    await run(msg('\u63b0\u63b0'));
+    await run(msg('881'));
+    await run(msg('謝謝啦'));
     await run(msg('謝啦～'));
+    await run(msg('你好'));
     await run(msg('好的謝謝'));
     await run(msg('3點可以'));
     await run(msg('在嗎？'));
     await run(typed('image'));
     await run(msg('地址在哪'));
     const skipped = logs.filter(line => line.startsWith('skip_relay:'));
-    assert.deepEqual(skipped, ['skip_relay: sticker_only', 'skip_relay: emoji_only', 'skip_relay: thanks_only']);
-    assert.equal(logs.some(line => line.includes(customer) || line.includes('謝謝') || line.includes('好的')), false);
+    assert.deepEqual(skipped, ['skip_relay: sticker_only', 'skip_relay: emoji_only', 'skip_relay: thanks_only', 'skip_relay: thanks_only', 'skip_relay: thanks_only', 'skip_relay: thanks_only']);
+    assert.equal(logs.some(line => line.includes(customer) || line.includes('謝謝') || line.includes('好的') || line.includes('881')), false);
     const relayed = received.slice(before).map(item => item.body.event?.message);
-    assert.deepEqual(relayed.map(item => item?.type === 'text' ? item.text : item?.type), ['謝謝啦', '好的謝謝', '3點可以', '在嗎？', 'image']);
+    assert.deepEqual(relayed.map(item => item?.type === 'text' ? item.text : item?.type), ['你好', '好的謝謝', '3點可以', '在嗎？', 'image']);
     assert.equal(replies.length, 1);
     assert.match(replies[0]!, /明華一路177號/);
     assert.deepEqual(pushes, []);
